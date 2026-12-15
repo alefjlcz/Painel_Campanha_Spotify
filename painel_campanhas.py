@@ -27,7 +27,9 @@ try:
 except ImportError:
     pygame = None
 
-APP_DIR = os.path.dirname(os.path.abspath(sys.argv[0]))
+# Config e log ficam em %APPDATA%\PainelCampanhas (funciona instalado em qualquer pasta)
+APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "PainelCampanhas")
+os.makedirs(APP_DIR, exist_ok=True)
 CONFIG_FILE = os.path.join(APP_DIR, "config_campanhas.json")
 LOG_FILE = os.path.join(APP_DIR, "campanhas.log")
 EXTENSOES = (".mp3", ".wav", ".ogg")
@@ -37,6 +39,13 @@ MODOS = {
     "rodizio": "Uma por vez (rodízio)",
     "aleatoria": "Uma aleatória",
 }
+
+# Identidade visual (cores tiradas da logo do CIIR)
+COR_CABECALHO = "#FFFFFF"
+COR_TITULO = "#374151"
+COR_TEXTO_CAB = "#575757"
+CORES_FAIXA = ("#C70927", "#EA7C14", "#008ACF")   # vermelho, laranja, azul
+ASSINATURA = "Dev: Alessandro TI"
 
 CONFIG_PADRAO = {
     "campanhas": [],
@@ -295,15 +304,33 @@ class App(tk.Tk):
 
     def montar_ui(self):
         # Cabeçalho / status
-        topo = tk.Frame(self, bg="#111827", padx=20, pady=14)
+        topo = tk.Frame(self, bg=COR_CABECALHO, padx=20, pady=10)
         topo.pack(fill="x")
-        tk.Label(topo, text="Painel de Campanhas", bg="#111827", fg="white",
+        topo.columnconfigure(2, weight=1)
+        tk.Label(topo, text="Painel de Campanhas", bg=COR_CABECALHO, fg=COR_TITULO,
                  font=("Segoe UI", 16, "bold")).grid(row=0, column=0, sticky="w")
         self.lbl_status = tk.Label(topo, text="PARADO", bg="#6b7280", fg="white",
                                    font=("Segoe UI", 11, "bold"), padx=12, pady=3)
         self.lbl_status.grid(row=0, column=1, padx=16)
-        self.lbl_info = tk.Label(topo, text="", bg="#111827", fg="#d1d5db", font=("Segoe UI", 10))
+        self.lbl_info = tk.Label(topo, text="", bg=COR_CABECALHO, fg=COR_TEXTO_CAB, font=("Segoe UI", 10))
         self.lbl_info.grid(row=1, column=0, columnspan=3, sticky="w", pady=(6, 0))
+
+        # Logo do CIIR + assinatura, à direita
+        marca = tk.Frame(topo, bg=COR_CABECALHO)
+        marca.grid(row=0, column=3, rowspan=2, sticky="e")
+        try:
+            self.img_logo = tk.PhotoImage(data=LOGO_CIIR_B64)
+            tk.Label(marca, image=self.img_logo, bg=COR_CABECALHO).pack(anchor="e")
+        except tk.TclError:
+            pass
+        tk.Label(marca, text=ASSINATURA, bg=COR_CABECALHO, fg=COR_TEXTO_CAB,
+                 font=("Segoe UI", 9, "italic")).pack(anchor="e", pady=(2, 0))
+
+        # Faixa colorida com as cores da logo
+        faixa = tk.Frame(self)
+        faixa.pack(fill="x")
+        for cor in CORES_FAIXA:
+            tk.Frame(faixa, bg=cor, height=5).pack(side="left", fill="x", expand=True)
 
         # Botões de controle
         ctl = ttk.Frame(self, padding=(20, 12, 20, 4))
@@ -323,10 +350,10 @@ class App(tk.Tk):
 
         cols = ("ativa", "nome", "pasta", "intervalo", "modo", "arquivos", "proxima")
         self.tree = ttk.Treeview(card, columns=cols, show="headings", height=7, selectmode="extended")
-        for c, t, w, a in [("ativa", "Ativa", 55, "center"), ("nome", "Nome", 160, "w"),
-                           ("pasta", "Pasta", 200, "w"), ("intervalo", "A cada", 75, "center"),
-                           ("modo", "Modo", 160, "w"), ("arquivos", "Áudios", 60, "center"),
-                           ("proxima", "Próxima execução", 120, "center")]:
+        for c, t, w, a in [("ativa", "Ativa", 50, "center"), ("nome", "Nome", 120, "w"),
+                           ("pasta", "Pasta", 170, "w"), ("intervalo", "A cada", 70, "center"),
+                           ("modo", "Modo", 145, "w"), ("arquivos", "Áudios", 55, "center"),
+                           ("proxima", "Próxima execução", 125, "center")]:
             self.tree.heading(c, text=t)
             self.tree.column(c, width=w, anchor=a)
         bt = ttk.Frame(card, padding=(10, 0, 0, 0))
@@ -715,6 +742,89 @@ class App(tk.Tk):
                 self.thread.join(timeout=6)
         self.salvar()
         self.destroy()
+
+
+# Logo do CIIR (PNG com fundo transparente, embutida para o app ser um arquivo só)
+LOGO_CIIR_B64 = """
+iVBORw0KGgoAAAANSUhEUgAAALQAAABICAMAAABoQy9iAAAKMGlDQ1BJQ0MgUHJvZmlsZQAAeJydlndUVNcWh8+9d3qhzTAUKUPvgit add painel_campanhas.py
+
+vQ0gvTep0kRhmBlgKAMOMzSxIaICEUVEBBVBgiIGjIYisSKKhYBgwR6QIKDEYBRRUXkzslZ05eW9l5ffH2d9a5+99z1n733WugCQ
+vP25vHRYCoA0noAf4uVKj4yKpmP7AQzwAAPMAGCyMjMCQj3DgEg+Hm70TJET+CIIgDd3xCsAN428g+h08P9JmpXBF4jSBInYgs3J
+ZIm4UMSp2YIMsX1GxNT4FDHDKDHzRQcUsbyYExfZ8LPPIjuLmZ3GY4tYfOYMdhpbzD0i3pol5IgY8RdxURaXky3iWyLWTBWmcUX8
+VhybxmFmAoAiie0CDitJxKYiJvHDQtxEvBQAHCnxK47/igWcHIH4Um7pGbl8bmKSgK7L0qOb2doy6N6c7FSOQGAUxGSlMPlsult6
+WgaTlwvA4p0/S0ZcW7qoyNZmttbWRubGZl8V6r9u/k2Je7tIr4I/9wyi9X2x/ZVfej0AjFlRbXZ8scXvBaBjMwDy97/YNA8CICnq
+W/vAV/ehieclSSDIsDMxyc7ONuZyWMbigv6h/+nwN/TV94zF6f4oD92dk8AUpgro4rqx0lPThXx6ZgaTxaEb/XmI/3HgX5/DMIST
+wOFzeKKIcNGUcXmJonbz2FwBN51H5/L+UxP/YdiftDjXIlEaPgFqrDGQGqAC5Nc+gKIQARJzQLQD/dE3f3w4EL+8CNWJxbn/LOjf
+s8Jl4iWTm/g5zi0kjM4S8rMW98TPEqABAUgCKlAAKkAD6AIjYA5sgD1wBh7AFwSCMBAFVgEWSAJpgA+yQT7YCIpACdgBdoNqUAsa
+QBNoASdABzgNLoDL4Dq4AW6DB2AEjIPnYAa8AfMQBGEhMkSBFCBVSAsygMwhBuQIeUD+UAgUBcVBiRAPEkL50CaoBCqHqqE6qAn6
+HjoFXYCuQoPQPWgUmoJ+h97DCEyCqbAyrA2bwAzYBfaDw+CVcCK8Gs6DC+HtcBVcDx+D2+EL8HX4NjwCP4dnEYAQERqihhghDMQN
+CUSikQSEj6xDipFKpB5pQbqQXuQmMoJMI+9QGBQFRUcZoexR3qjlKBZqNWodqhRVjTqCakf1oG6iRlEzqE9oMloJbYC2Q/ugI9GJ
+6Gx0EboS3YhuQ19C30aPo99gMBgaRgdjg/HGRGGSMWswpZj9mFbMecwgZgwzi8ViFbAGWAdsIJaJFWCLsHuxx7DnsEPYcexbHBGn
+ijPHeeKicTxcAa4SdxR3FjeEm8DN46XwWng7fCCejc/Fl+Eb8F34Afw4fp4gTdAhOBDCCMmEjYQqQgvhEuEh4RWRSFQn2hKDiVzi
+BmIV8TjxCnGU+I4kQ9InuZFiSELSdtJh0nnSPdIrMpmsTXYmR5MF5O3kJvJF8mPyWwmKhLGEjwRbYr1EjUS7xJDEC0m8pJaki+Qq
+yTzJSsmTkgOS01J4KW0pNymm1DqpGqlTUsNSs9IUaTPpQOk06VLpo9JXpSdlsDLaMh4ybJlCmUMyF2XGKAhFg+JGYVE2URoolyjj
+VAxVh+pDTaaWUL+j9lNnZGVkLWXDZXNka2TPyI7QEJo2zYeWSiujnaDdob2XU5ZzkePIbZNrkRuSm5NfIu8sz5Evlm+Vvy3/XoGu
+4KGQorBToUPhkSJKUV8xWDFb8YDiJcXpJdQl9ktYS4qXnFhyXwlW0lcKUVqjdEipT2lWWUXZSzlDea/yReVpFZqKs0qySoXKWZUp
+VYqqoypXtUL1nOozuizdhZ5Kr6L30GfUlNS81YRqdWr9avPqOurL1QvUW9UfaRA0GBoJGhUa3RozmqqaAZr5ms2a97XwWgytJK09
+Wr1ac9o62hHaW7Q7tCd15HV8dPJ0mnUe6pJ1nXRX69br3tLD6DH0UvT2693Qh/Wt9JP0a/QHDGADawOuwX6DQUO0oa0hz7DecNiI
+ZORilGXUbDRqTDP2Ny4w7jB+YaJpEm2y06TX5JOplWmqaYPpAzMZM1+zArMus9/N9c1Z5jXmtyzIFp4W6y06LV5aGlhyLA9Y3rWi
+WAVYbbHqtvpobWPNt26xnrLRtImz2WczzKAyghiljCu2aFtX2/W2p23f2VnbCexO2P1mb2SfYn/UfnKpzlLO0oalYw7qDkyHOocR
+R7pjnONBxxEnNSemU73TE2cNZ7Zzo/OEi55Lsssxlxeupq581zbXOTc7t7Vu590Rdy/3Yvd+DxmP5R7VHo891T0TPZs9Z7ysvNZ4
+nfdGe/t57/Qe9lH2Yfk0+cz42viu9e3xI/mF+lX7PfHX9+f7dwXAAb4BuwIeLtNaxlvWEQgCfQJ3BT4K0glaHfRjMCY4KLgm+GmI
+WUh+SG8oJTQ29GjomzDXsLKwB8t1lwuXd4dLhseEN4XPRbhHlEeMRJpEro28HqUYxY3qjMZGh0c3Rs+u8Fixe8V4jFVMUcydlTor
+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
+dsiUDAulAAAAAElFTkSuQmCC
+"""
 
 
 if __name__ == "__main__":
