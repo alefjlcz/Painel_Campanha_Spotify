@@ -251,6 +251,8 @@ class App(tk.Tk):
                 "pygame não encontrado",
                 "Instale com:\n\npip install pygame-ce\n\nSem isso não é possível tocar os áudios.")
         self.log("Painel iniciado.")
+        if self.erro_logo:
+            self.log(f"Logo não carregada (o bloco LOGO_CIIR_B64 está corrompido?): {self.erro_logo}")
         if self.cfg.get("iniciar_automatico"):
             self.after(500, self.iniciar)
         self.after(1000, self.tick)
@@ -318,11 +320,12 @@ class App(tk.Tk):
         # Logo do CIIR + assinatura, à direita
         marca = tk.Frame(topo, bg=COR_CABECALHO)
         marca.grid(row=0, column=3, rowspan=2, sticky="e")
+        self.erro_logo = None
         try:
-            self.img_logo = tk.PhotoImage(data=LOGO_CIIR_B64)
+            self.img_logo = tk.PhotoImage(data="".join(LOGO_CIIR_B64.split()))
             tk.Label(marca, image=self.img_logo, bg=COR_CABECALHO).pack(anchor="e")
-        except tk.TclError:
-            pass
+        except tk.TclError as e:
+            self.erro_logo = str(e)
         tk.Label(marca, text=ASSINATURA, bg=COR_CABECALHO, fg=COR_TEXTO_CAB,
                  font=("Segoe UI", 9, "italic")).pack(anchor="e", pady=(2, 0))
 
@@ -746,8 +749,7 @@ class App(tk.Tk):
 
 # Logo do CIIR (PNG com fundo transparente, embutida para o app ser um arquivo só)
 LOGO_CIIR_B64 = """
-iVBORw0KGgoAAAANSUhEUgAAALQAAABICAMAAABoQy9iAAAKMGlDQ1BJQ0MgUHJvZmlsZQAAeJydlndUVNcWh8+9d3qhzTAUKUPvgit add painel_campanhas.py
-
+iVBORw0KGgoAAAANSUhEUgAAALQAAABICAMAAABoQy9iAAAKMGlDQ1BJQ0MgUHJvZmlsZQAAeJydlndUVNcWh8+9d3qhzTAUKUPv
 vQ0gvTep0kRhmBlgKAMOMzSxIaICEUVEBBVBgiIGjIYisSKKhYBgwR6QIKDEYBRRUXkzslZ05eW9l5ffH2d9a5+99z1n733WugCQ
 vP25vHRYCoA0noAf4uVKj4yKpmP7AQzwAAPMAGCyMjMCQj3DgEg+Hm70TJET+CIIgDd3xCsAN428g+h08P9JmpXBF4jSBInYgs3J
 ZIm4UMSp2YIMsX1GxNT4FDHDKDHzRQcUsbyYExfZ8LPPIjuLmZ3GY4tYfOYMdhpbzD0i3pol5IgY8RdxURaXky3iWyLWTBWmcUX8
