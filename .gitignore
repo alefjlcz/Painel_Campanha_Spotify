@@ -1,0 +1,14 @@
+@"
+config_campanhas.json
+campanhas.log
+*.log
+__pycache__/
+venv/
+build/
+dist/
+*.spec
+Instalador/
+*.mp3
+*.wav
+*.ogg
+"@ | Out-File -Encoding utf8 .gitignore
